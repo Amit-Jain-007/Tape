@@ -1,8 +1,9 @@
 const KEY='tape_trades_v2';
 let trades=[]; try{trades=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){trades=[];}
+if(DEMO) trades=demoTrades();
 let editingId=null, calDate=new Date(), calSelDay=null, statusFilter='all', viewMode='list';
 
-function save(){try{localStorage.setItem(KEY,JSON.stringify(trades));}catch(e){alert('Could not save — storage may be full.');}}
+function save(){ if(DEMO) return; try{localStorage.setItem(KEY,JSON.stringify(trades));}catch(e){alert('Could not save — storage may be full.');}}
 
 // ---- animated dialog open/close, same fade + zoom-95 pattern as the original ----
 function openDialog(overlayId,contentId){
@@ -57,7 +58,7 @@ function mergeSynced(current, incoming, {broker, account, openOk}){
     const t={...inc};
     if(old){
       if(old.notes!==null && old.notes!==undefined) t.notes=old.notes; // '' means "reviewed, nothing to add"
-      ['strategy','wentWell','wentWrong','chart','timeframe','asset_class'].forEach(k=>{ if(old[k]) t[k]=old[k]; });
+      ['strategy','wentWell','wentWrong','chart','timeframe','asset_class','stop','target'].forEach(k=>{ if(old[k]) t[k]=old[k]; });
     }
     return t;
   });
@@ -130,7 +131,7 @@ function getAccessKey(){
   return keyPromise;
 }
 async function apiFetch(url){
-  return fetch(url);
+  return authFetch(url);
 }
 
 // ---- backup: your notes and screenshots live only in this browser ----
@@ -481,6 +482,7 @@ const BROKER_CONFIG={
 
 const CONN_KEY='tape_connections_v1';
 let connMeta={}; try{connMeta=JSON.parse(localStorage.getItem(CONN_KEY)||'{}');}catch(e){connMeta={};}
+if(DEMO) connMeta=demoConn();
 function saveConnMeta(){try{localStorage.setItem(CONN_KEY,JSON.stringify(connMeta));}catch(e){}}
 
 // ---- toast notifications, same idea as the original's sonner toasts ----
@@ -537,6 +539,7 @@ function shortLabel(v){ return v.length>14?v.slice(0,6)+'…'+v.slice(-4):v; }
 
 let syncInFlight={};
 async function syncBroker(name,endpoint,silent,accountId){
+  if(DEMO) return;
   const cfg=BROKER_CONFIG[name];
   const key=accountId?`${name}:${accountId}`:name;
   let paramValue=null;
@@ -597,6 +600,7 @@ function syncEverything(silent){
   });
 }
 function startAutoSync(){
+  if(DEMO) return;
   syncEverything(true);
   setInterval(()=>syncEverything(true), 10*60*1000);
 }

@@ -93,7 +93,8 @@ async function fetchAllHistory(sinceMs) {
 function toTrade(r, isOpen) {
   const ts = num(r.ctime ?? r.createTime) || Date.now();
   const iso = new Date(ts).toISOString();
-  // Bitunix's realizedPNL EXCLUDES fees and funding, so subtract them ourselves.
+  // Bitunix's realizedPNL is already NET of trading fees (checked against a real closed trade: the app showed
+  // -0.364 and the old fee-subtracting maths gave -1.09). So use it as is. `costs` is kept only for display.
   // `funding` is signed (negative = paid, positive = received); `fee` is a plain cost.
   const costs = Math.abs(num(r.fee)) - num(r.funding);
   const realized = isOpen ? null : optNum(r.realizedPNL);
@@ -110,7 +111,7 @@ function toTrade(r, isOpen) {
     qty: (isOpen ? optNum(r.qty ?? r.maxQty) : optNum(r.maxQty ?? r.qty)) ?? 0,
     fees: isOpen ? Math.abs(num(r.funding ?? 0)) : costs,
     // Net P&L straight from Bitunix (handles partial closes). Falls back to entry/exit math if absent.
-    ...(realized !== null ? { pnl_override: realized - costs } : {}),
+    ...(realized !== null ? { pnl_override: realized } : {}),
     broker: 'Bitunix',
     asset_class: 'crypto',
     strategy: '',
@@ -120,7 +121,7 @@ function toTrade(r, isOpen) {
 }
 
 module.exports = async (req, res) => {
-  if (!requireAccess(req, res)) return;
+  if (!(await requireAccess(req, res))) return;
 
   if (!API_KEY || !API_SECRET) {
     return res

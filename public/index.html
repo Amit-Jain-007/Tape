@@ -6,7 +6,7 @@
 <title>My Journal — Tape</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{var d=document.documentElement,m=localStorage.getItem('tape_theme')||'auto',a=localStorage.getItem('tape_accent');d.dataset.theme=(m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';if(a&&a!=='teal')d.dataset.accent=a;var p=JSON.parse(localStorage.getItem('tape_display')||'{}');d.dataset.layout=p.layout||'wide';d.dataset.cards=p.cards||'soft';d.dataset.rail=p.rail||'expanded';}catch(e){}</script>
+<script>try{var d=document.documentElement,m=localStorage.getItem('tape_theme')||'auto',a=localStorage.getItem('tape_accent');d.dataset.theme=(m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';if(a&&a!=='teal')d.dataset.accent=a;var p=JSON.parse(localStorage.getItem('tape_display')||'{}');d.dataset.layout=p.layout||'wide';d.dataset.cards=p.cards||'soft';d.dataset.rail=p.rail||'expanded';if(localStorage.getItem('tape_auth_on')==='1'&&sessionStorage.getItem('tape_demo')!=='1')d.classList.add('locked');if(localStorage.getItem('tape_privacy')==='1')d.classList.add('privacy');}catch(e){}</script>
 <link rel="stylesheet" href="tailwind.css">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -236,7 +236,11 @@
 <script src="charts.js"></script>
 <script src="drawer.js"></script>
 <script src="fx.js"></script>
+<script src="auth.js"></script>
+<script src="demo.js"></script>
+<script src="privacy.js"></script>
 <script src="positions.js"></script>
+<script src="share.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

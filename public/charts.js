@@ -140,7 +140,7 @@ function chartPanel(title,subtitle,inner,extraClass=''){
   return `<div class="rounded-2xl border bg-card p-5 shadow-soft ${extraClass}">
     <h3 class="text-sm font-bold text-card-foreground">${title}</h3>
     ${subtitle?`<p class="mt-0.5 text-xs text-muted-foreground">${subtitle}</p>`:''}
-    <div class="chart-host mt-3 ${extraClass.includes('tall')?'h-72':'h-56'}">${inner}</div></div>`;
+    <div class="chart-host mt-3 ${extraClass.includes('auto')?'':extraClass.includes('tall')?'h-72':'h-56'}">${inner}</div></div>`;
 }
 function metricCard(label,value,tone){
   const color=tone==='gain'?'text-gain':tone==='loss'?'text-loss':'text-card-foreground';
@@ -216,25 +216,26 @@ function buildMoonPanel(closed){
   const N=summarize(buckets.new), F=summarize(buckets.full);
   const bestKey = (N.count&&F.count) ? (N.total>=F.total?'new':'full') : (N.count?'new':(F.count?'full':null));
   const tone=v=>v>=0?'text-gain':'text-loss';
-  const sideRow=(label,s)=>`<div class="flex items-center justify-between text-xs">
-      <span class="text-muted-foreground">${label} <span class="opacity-70">· ${s.n}</span></span>
-      ${s.n?`<span><span class="text-muted-foreground">${s.wr}% win</span> <span class="ml-2 font-semibold ${tone(s.pnl)}">${fmtMoney(s.pnl)}</span></span>`:'<span class="text-muted-foreground">—</span>'}
+  const sideRow=(label,s)=>`<div class="flex flex-wrap items-baseline justify-between gap-x-2 text-xs">
+      <span class="whitespace-nowrap text-muted-foreground">${label} <span class="opacity-60">${s.n}</span></span>
+      ${s.n?`<span class="whitespace-nowrap"><span class="font-semibold ${tone(s.pnl)}">${fmtMoney(s.pnl)}</span> <span class="text-muted-foreground">${s.wr}% win</span></span>`:'<span class="text-muted-foreground">—</span>'}
     </div>`;
-  const card=(key,emoji,title,sub,S)=>`<div class="flex flex-col justify-between rounded-xl border p-4 ${bestKey===key?'bg-gain-subtle/40':'bg-secondary/40'}">
+  const card=(key,emoji,title,sub,S)=>`<div class="flex min-w-0 flex-col justify-between rounded-xl border p-4 ${bestKey===key?'bg-gain-subtle/40':'bg-secondary/40'}">
       <div>
-        <div class="flex items-center justify-between">
-          <span class="text-sm font-semibold">${emoji} ${title}<span class="block text-[11px] font-normal text-muted-foreground">${sub}</span></span>
-          ${bestKey===key&&(N.count&&F.count)?'<span class="rounded-full bg-gain-subtle px-2 py-0.5 text-[10px] font-semibold text-gain">Better for you</span>':''}
+        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+          <span class="whitespace-nowrap text-sm font-semibold">${emoji} ${title}</span>
+          ${bestKey===key&&(N.count&&F.count)?'<span class="whitespace-nowrap rounded-full bg-gain-subtle px-2 py-0.5 text-[10px] font-semibold text-gain">Better for you</span>':''}
         </div>
+        <p class="text-[11px] text-muted-foreground">${sub}</p>
         <p class="mt-2 font-display text-2xl font-bold ${S.count?tone(S.total):'text-muted-foreground'}">${S.count?fmtMoney(S.total):'—'}</p>
         <p class="text-xs text-muted-foreground">${S.count} trade${S.count===1?'':'s'}</p>
       </div>
       <div class="mt-3 space-y-1.5 border-t pt-3">${sideRow('Long',S.long)}${sideRow('Short',S.short)}</div>
     </div>`;
   const inner = (N.count||F.count)
-    ? `<div class="grid h-full grid-cols-2 gap-3">${card('new','🌑','New Moon','New → Full (growing)',N)}${card('full','🌕','Full Moon','Full → New (fading)',F)}</div>`
+    ? `<div class="grid gap-3" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">${card('new','🌑','New Moon','New → Full · growing',N)}${card('full','🌕','Full Moon','Full → New · fading',F)}</div>`
     : `<div class="flex h-full items-center justify-center text-center text-sm text-muted-foreground">No closed trades yet.</div>`;
-  return chartPanel('New moon vs full moon','Long vs short results in each half of the lunar cycle', inner);
+  return chartPanel('New moon vs full moon','Long vs short results in each half of the lunar cycle', inner, 'auto');
 }
 
 let chartRange='all';
@@ -371,7 +372,8 @@ function renderHero(closed){
   const tone=v=>v>0?'text-gain':v<0?'text-loss':'';
   const pill=(l,v)=>`<div><p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">${l}</p><p class="mt-0.5 font-display text-lg font-bold ${tone(v)}">${v>0?'+':''}${fmtMoney(v)}</p></div>`;
   const left=`<div class="rounded-2xl border bg-card p-5 shadow-soft">
-    <p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Total balance</p>
+    <div class="flex items-center justify-between"><p class="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Total balance</p>
+    <button id="shareBtn" class="share-btn" title="Share your month as an image"><svg class="icon" viewBox="0 0 24 24"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7M16 6l-4-4-4 4M12 2v14"/></svg>Share</button></div>
     <div class="mt-1 flex flex-wrap items-end justify-between gap-4">
       <div><p class="font-display text-4xl font-bold">${slices.length?fmtMoney(bal):'—'}</p>
       ${slices.length?'':'<p class="mt-1 text-sm text-muted-foreground">Sync an account to see your balance.</p>'}</div>

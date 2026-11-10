@@ -240,8 +240,8 @@ async function pollPositions(){
   if(posBusy||(document.hidden&&!(alertsOn()&&POS.list.length))) return; posBusy=true;
   try{
     posAbort=new AbortController();
-    const r=await fetch(posUrl(),{signal:posAbort.signal,cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status);
-    applyPositions(await r.json()); POS.fail=0; POS.state='live'; POS.err='';
+    let j; if(DEMO) j={positions:demoPositions(),errors:{},ts:Date.now()}; else { const r=await authFetch(posUrl(),{signal:posAbort.signal,cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); j=await r.json(); }
+    applyPositions(j); POS.fail=0; POS.state='live'; POS.err='';
   }catch(e){ if(e.name==='AbortError'){ posBusy=false; return; } POS.fail++; POS.state='error'; POS.err=e.message; if(!POS.ts) POS.ts=Date.now(); }
   finally{ posBusy=false; }
   refreshAll(); scheduleNext();

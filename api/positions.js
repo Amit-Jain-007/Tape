@@ -142,7 +142,7 @@ async function hyperliquidPositions(wallets, midsPromise) {
 }
 
 module.exports = async (req, res) => {
-  if (!requireAccess(req, res)) return;
+  if (!(await requireAccess(req, res))) return;
   res.setHeader('Cache-Control', 'no-store');
 
   const wallets = String(req.query.hl ?? '')

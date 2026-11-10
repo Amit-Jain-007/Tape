@@ -69,7 +69,7 @@ function base(user, extra) {
 }
 
 module.exports = async (req, res) => {
-  if (!requireAccess(req, res)) return;
+  if (!(await requireAccess(req, res))) return;
 
   // A wallet address isn't a secret, so the page may send one directly.
   // Fall back to the server's own env var if the request didn't include one.
