@@ -419,3 +419,8 @@ html.privacy :is(#heroSection .font-display,#heroSection span.font-semibold,#sta
 
 /* default border colour: soft hairline (any explicit border-* class still wins) */
 :where(.border,.border-t,.border-b,.border-l,.border-r){border-color:var(--hair);}
+
+/* share card: character image row */
+.sh-img{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px;}
+.sh-img .sh-tip{grid-column:1/-1;font-size:11.5px;color:var(--muted-foreground);}
+.sh-file{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
