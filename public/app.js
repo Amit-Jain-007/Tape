@@ -58,7 +58,7 @@ function mergeSynced(current, incoming, {broker, account, openOk}){
     const t={...inc};
     if(old){
       if(old.notes!==null && old.notes!==undefined) t.notes=old.notes; // '' means "reviewed, nothing to add"
-      ['strategy','wentWell','wentWrong','chart','timeframe','asset_class','stop','target'].forEach(k=>{ if(old[k]) t[k]=old[k]; });
+      ['strategy','wentWell','wentWrong','chart','timeframe','asset_class','stop','target','plannedEntry','grade','tags','emotions','intensity','energy','rules','mistakes','noMistakes','execRating','lesson','redo','shots','reviewed','reviewedAt','edits'].forEach(k=>{ if(old[k]) t[k]=old[k]; });
     }
     return t;
   });
@@ -426,6 +426,7 @@ function render(){
   renderTradeCharts(closed);
   renderHero(closed);
   animateNumbers(); playEntranceOnce();
+  if(typeof updateReviewBadge==='function') updateReviewBadge();
 }
 function statCard(iconPath,label,value,tone){
   const color = tone==='gain'?'text-gain':tone==='loss'?'text-loss':'text-card-foreground';

@@ -17,7 +17,9 @@ function periodRange(){
   if(SH.period==='custom'&&/^\d{4}-\d{2}$/.test(SH.month)){ const [yy,mm]=SH.month.split('-').map(Number), a=new Date(yy,mm-1,1), b=new Date(yy,mm,0); return {from:shDay(a),to:shDay(b),label:mon(yy,mm-1),sub:'Full month'}; }
   const a=new Date(y,m,1); return {from:shDay(a),to:shDay(now),label:mon(y,m),sub:`${a.toLocaleDateString('en-US',{month:'short',day:'numeric'})} – ${now.toLocaleDateString('en-US',{month:'short',day:'numeric'})}`};
 }
+let SH_TRADE=null;
 function cardData(){
+  if(SH_TRADE) return SH_TRADE;
   const pr=periodRange(), closed=(typeof heroClosed!=='undefined'?heroClosed:[]);
   const t0=t=>t.closeTs||t.ts||Date.parse(t.date)||0;
   const list=closed.filter(t=>{ const d=closeDay(t); return d>=pr.from&&d<=pr.to; }).sort((a,b)=>t0(a)-t0(b));
@@ -82,7 +84,7 @@ function drawCard(cv,d){
     c.fillStyle=T.bg1; c.beginPath(); c.arc(lx,ly,13,0,7); c.fill(); c.fillStyle=col; c.beginPath(); c.arc(lx,ly,8,0,7); c.fill();
   } else { c.fillStyle=T.muted; c.font=`500 ${Math.round(30*s)}px ${MAN}`; c.textAlign='center'; c.fillText('No closed trades in this period',W/2,cy+curveH/2); c.textAlign='left'; }
   // stats
-  const stats=[['TRADES',String(d.n)],['WIN RATE',d.winRate==null?'—':d.winRate.toFixed(0)+'%'],['PROFIT FACTOR',d.pf==null?'—':d.pf===Infinity?'∞':d.pf.toFixed(2)],
+  const stats=d.stats||[['TRADES',String(d.n)],['WIN RATE',d.winRate==null?'—':d.winRate.toFixed(0)+'%'],['PROFIT FACTOR',d.pf==null?'—':d.pf===Infinity?'∞':d.pf.toFixed(2)],
     SH.showAmt&&d.best!=null?['BEST DAY',fmtAmt(d.best)]:['WINS / LOSSES',`${d.wins} / ${d.losses}`]];
   const gap=20, bw=(W-2*P-3*gap)/4;
   c.font=`700 ${Math.round(46*s)}px ${SORA}`;
@@ -108,6 +110,7 @@ function cardText(d){
   return {showPct,showAmt,fmtAmt,heroTxt:showPct?`${d.pct>=0?'+':''}${d.pct.toFixed(2)}%`:fmtAmt(d.net),label:showPct?'RETURN':'NET PROFIT & LOSS'};
 }
 function cardStats(d,fmtAmt){
+  if(d.stats) return d.stats;
   return [['TRADES',String(d.n)],['WIN RATE',d.winRate==null?'—':d.winRate.toFixed(0)+'%'],['PROFIT FACTOR',d.pf==null?'—':d.pf===Infinity?'∞':d.pf.toFixed(2)],
     SH.showAmt&&d.best!=null?['BEST DAY',fmtAmt(d.best)]:['WINS / LOSSES',`${d.wins} / ${d.losses}`]];
 }
@@ -246,10 +249,10 @@ async function renderShare(){
   try{ await Promise.all([document.fonts.load('800 100px Sora'),document.fonts.load('700 30px Sora'),document.fonts.load('700 30px Manrope'),document.fonts.load('500 24px Manrope')]); }catch(e){}
   const d=cardData(); drawCard(cv,d);
   const sb=document.getElementById('shStart'); if(sb) sb.placeholder=d.derived?`Auto: $${Math.round(d.derived).toLocaleString()}`:'Optional, for % return';
-  const warn=document.getElementById('shWarn'); if(warn) warn.textContent=(SH.showPct&&d.pct==null)?'Enter your starting balance to show a % return.':'';
+  const warn=document.getElementById('shWarn'); if(warn) warn.textContent=(SH.showPct&&d.pct==null&&!SH_TRADE)?'Enter your starting balance to show a % return.':'';
 }
 function queueShare(){ cancelAnimationFrame(_shRaf); _shRaf=requestAnimationFrame(renderShare); }
-function closeShare(){ const o=document.getElementById('shareOverlay'); if(o){ o.classList.add('out'); setTimeout(()=>o.remove(),180); } }
+function closeShare(){ SH_TRADE=null; const o=document.getElementById('shareOverlay'); if(o){ o.classList.add('out'); setTimeout(()=>o.remove(),180); } }
 function shBlob(){ return new Promise(r=>document.getElementById('shareCanvas').toBlob(r,'image/png')); }
 function openShare(){
   if(document.getElementById('shareOverlay')) return;
@@ -257,8 +260,8 @@ function openShare(){
   const tog=(k,l)=>`<label class="sh-toggle"><input type="checkbox" data-shc="${k}"><span>${l}</span></label>`;
   const o=document.createElement('div'); o.id='shareOverlay'; o.className='share-overlay';
   o.innerHTML=`<div class="share-modal"><div class="share-preview"><canvas id="shareCanvas"></canvas></div>
-    <div class="share-controls"><div class="flex items-start justify-between"><h3 class="font-display">Share your month</h3><button id="shClose" class="sh-x" aria-label="Close">×</button></div>
-      <h4>Period</h4>${seg('period',[['month','This month'],['last','Last month'],['30','30 days'],['custom','Pick…']])}<input type="month" id="shMonth" class="sh-input hidden">
+    <div class="share-controls"><div class="flex items-start justify-between"><h3 class="font-display">${SH_TRADE?'Share this trade':'Share your month'}</h3><button id="shClose" class="sh-x" aria-label="Close">×</button></div>
+      <div id="shPeriodWrap"><h4>Period</h4>${seg('period',[['month','This month'],['last','Last month'],['30','30 days'],['custom','Pick…']])}<input type="month" id="shMonth" class="sh-input hidden"></div>
       <h4>Format</h4>${seg('fmt',[['4:5','Post 4:5'],['1:1','Square'],['9:16','Story']])}
       <h4>Style</h4>${seg('theme',[['dark','Dark'],['neon','Neon'],['light','Light'],['lines','Line art'],['anime','Anime']])}
       <div id="shImgRow" class="sh-img hidden"><label class="sh-btn sh-file">Add your character image<input id="shImg" type="file" accept="image/*" hidden></label><button id="shImgClear" class="sh-btn">Remove</button><p class="sh-tip">Tip: a transparent PNG cut-out looks best. Stays on your device.</p></div>
@@ -281,7 +284,18 @@ function openShare(){
   });
   o.addEventListener('change',e=>{ if(e.target.id==='shImg'&&e.target.files&&e.target.files[0]){ const im=new Image(), url=URL.createObjectURL(e.target.files[0]); im.onload=()=>{ SH_IMG=im; queueShare(); URL.revokeObjectURL(url); }; im.src=url; return; } const c=e.target.closest('[data-shc]'); if(c){ SH[c.dataset.shc]=c.checked; if(!SH.showAmt&&!SH.showPct){ SH.showAmt=true; } shSave(); sync(); queueShare(); } if(e.target===mi){ SH.month=mi.value; shSave(); queueShare(); } });
   o.addEventListener('input',e=>{ if(e.target.id==='shHandle'){ SH.handle=e.target.value; shSave(); queueShare(); } if(e.target.id==='shStart'){ SH.startBal=e.target.value; shSave(); queueShare(); } });
+  if(SH_TRADE){ document.getElementById('shPeriodWrap').style.display='none'; }
   sync(); queueShare();
+}
+function openTradeShare(t,res){
+  const p=pnl(t); if(p===null){ toast('Only closed trades can be shared','error'); return; }
+  const R=typeof rMultiple==='function'?rMultiple(t):null, ts=t.ts||0, te=t.closeTs||ts, dir=t.direction==='long'?1:-1, pts=[{t:ts,v:0}];
+  if(res&&res.candles&&res.candles.length) res.candles.filter(c=>c.t+res.intervalMs>ts&&c.t<te).forEach(c=>pts.push({t:c.t+res.intervalMs/2,v:(c.c-t.entry)*dir*t.qty}));
+  pts.push({t:Math.max(te,ts+1),v:p});
+  const fp=v=>v==null?'—':v>=100?Number(v).toLocaleString('en-US',{maximumFractionDigits:2}):String(v);
+  SH_TRADE={pr:{label:`${t.symbol} ${String(t.direction).toUpperCase()}`,sub:t.date||''},n:1,net:p,wins:p>0?1:0,losses:p<0?1:0,winRate:null,pf:null,best:null,pts,startBal:null,pct:null,derived:null,
+    stats:[['ENTRY',fp(t.entry)],['EXIT',fp(t.exit)],['R MULTIPLE',R==null?'—':`${R>=0?'+':''}${R.toFixed(2)}R`],['HELD',t.closeTs&&t.ts?fmtDur(t.closeTs-t.ts):'—']]};
+  openShare();
 }
 document.addEventListener('click',e=>{ if(e.target.closest&&e.target.closest('#shareBtn')) openShare(); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeShare(); });

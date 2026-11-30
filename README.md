@@ -40,12 +40,24 @@ and merges them into your local trade log.
 
 ## Files
 
-- `public/index.html`, `public/app.js` (app, sync, storage), `public/charts.js` (analytics + charts)
+- `public/review.js`, `reviewmedia.js`, `habits.js` (trade review page, auto charts, screenshots, habit report)
+- `public/index.html`, `app.js` (journal, sync, storage), `charts.js` (analytics + charts), `positions.js` (live open positions), `share.js` (monthly share card)
+- `public/auth.js` (Google sign-in screen), `demo.js` (sample data), `privacy.js` (blur amounts), `fx.js` (themes, display options, animations), `drawer.js` (trade details)
 - `public/tailwind.css` — prebuilt styles. After adding new Tailwind classes run `npm run build:css` and commit it.
-- `api/trades.js` (Bitunix), `api/hyperliquid.js` (Hyperliquid), `lib/` shared helpers.
+- `api/trades.js` (Bitunix history), `api/hyperliquid.js`, `api/positions.js` (live open positions), `api/klines.js` (price candles for the review chart), `api/config.js` + `api/me.js` (sign-in), `lib/` shared helpers.
+
+## Google sign-in (optional)
+
+Leave the Supabase variables out and the site is open. To lock it to your Google account:
+
+1. Create a free Supabase project, then Authentication -> Providers -> enable Google (needs a Google Cloud OAuth client).
+2. In Supabase -> Authentication -> URL Configuration, set the Site URL to your Vercel address.
+3. In Vercel add `SUPABASE_URL`, `SUPABASE_ANON_KEY` and `ALLOWED_EMAILS` (your Google email), then redeploy.
+
+Every `/api` call then requires a valid sign-in from an allowed email.
 
 ## Security notes
 
-- There is **no access key**: anyone with your URL can read your trades and balance. Keep the URL private or turn on Vercel password protection.
-- Give the Bitunix API key **read-only** permissions — this app never places trades.
+- Give the Bitunix API key **read-only** permissions. This app never places trades.
 - Never commit a real `.env` file. `.gitignore` already excludes it.
+- Trades, notes and screenshots are stored in your browser (localStorage). Use the backup export regularly.
