@@ -3,7 +3,7 @@ let trades=[]; try{trades=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){
 if(DEMO) trades=demoTrades();
 let editingId=null, calDate=new Date(), calSelDay=null, statusFilter='all', viewMode='list';
 
-function save(){ if(DEMO) return; try{localStorage.setItem(KEY,JSON.stringify(trades));}catch(e){alert('Could not save — storage may be full.');}}
+function save(){ if(DEMO) return; if(typeof cloudTouch==='function') cloudTouch(); try{localStorage.setItem(KEY,JSON.stringify(trades));}catch(e){alert('Could not save — storage may be full.');} if(typeof cloudQueuePush==='function') cloudQueuePush(); }
 
 // ---- animated dialog open/close, same fade + zoom-95 pattern as the original ----
 function openDialog(overlayId,contentId){
@@ -58,7 +58,7 @@ function mergeSynced(current, incoming, {broker, account, openOk}){
     const t={...inc};
     if(old){
       if(old.notes!==null && old.notes!==undefined) t.notes=old.notes; // '' means "reviewed, nothing to add"
-      ['strategy','wentWell','wentWrong','chart','timeframe','asset_class','stop','target','plannedEntry','grade','tags','emotions','intensity','energy','rules','mistakes','noMistakes','execRating','lesson','redo','shots','reviewed','reviewedAt','edits'].forEach(k=>{ if(old[k]) t[k]=old[k]; });
+      ['strategy','wentWell','wentWrong','chart','timeframe','asset_class','stop','target','plannedEntry','grade','tags','emotions','intensity','energy','rules','mistakes','noMistakes','execRating','lesson','redo','shots','reviewed','reviewedAt','edits','_u','_c','_s'].forEach(k=>{ if(old[k]) t[k]=old[k]; });
     }
     return t;
   });
@@ -388,7 +388,7 @@ function render(){
       <td class="p-2 align-middle text-right text-muted-foreground">${fmtR(rMultiple(t))}</td>
       <td class="p-2 align-middle text-right font-semibold ${open?'text-muted-foreground':(p>=0?'text-gain':'text-loss')}">${open?'Open':fmtMoney(p)}</td>
       <td class="p-2 align-middle text-right"><div class="flex justify-end gap-1">
-        ${t.chart?`<button data-view-chart="${t.id}" class="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button>`:''}
+        ${(t.chart||(t.shots&&t.shots.length))?`<button data-view-chart="${t.id}" class="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button>`:''}
         <button data-edit="${t.id}" class="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"><svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
         <button data-del="${t.id}" class="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"><svg class="icon text-destructive" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg></button>
       </div></td>`;
@@ -398,10 +398,10 @@ function render(){
   body.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',()=>{ const del=()=>{trades=trades.filter(t=>t.id!==b.dataset.del);save();render();}; const tr=b.closest('tr'); if(tr&&!REDUCE){ tr.classList.add('row-out'); setTimeout(del,220); } else del(); }));
   body.querySelectorAll('[data-edit]').forEach(b=>b.addEventListener('click',()=>openForm(b.dataset.edit)));
   body.querySelectorAll('[data-view-chart]').forEach(b=>b.addEventListener('click',()=>{
-    const t=trades.find(x=>x.id===b.dataset.viewChart); if(!t||!t.chart)return;
-    const lb=document.createElement('div'); lb.className='lightbox-in fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-5';
-    lb.innerHTML=`<img src="${t.chart}" class="max-h-full max-w-full rounded-lg">`; lb.addEventListener('click',()=>lb.remove());
-    document.body.appendChild(lb);
+    const t=trades.find(x=>x.id===b.dataset.viewChart); if(!t||!(t.chart||(t.shots&&t.shots[0])))return;
+    const show=u=>{ if(!u) return; const lb=document.createElement('div'); lb.className='lightbox-in fixed inset-0 z-30 flex items-center justify-center bg-black/80 p-5';
+      lb.innerHTML=`<img src="${u}" class="max-h-full max-w-full rounded-lg">`; lb.addEventListener('click',()=>lb.remove()); document.body.appendChild(lb); };
+    if(t.chart) show(t.chart); else shotSrc(t.shots[0]).then(show);
   }));
 
   const closed=trades.filter(t=>pnl(t)!==null);
@@ -541,6 +541,7 @@ function shortLabel(v){ return v.length>14?v.slice(0,6)+'…'+v.slice(-4):v; }
 let syncInFlight={};
 async function syncBroker(name,endpoint,silent,accountId){
   if(DEMO) return;
+  if(typeof cloudPullQuiet==='function') await cloudPullQuiet();
   const cfg=BROKER_CONFIG[name];
   const key=accountId?`${name}:${accountId}`:name;
   let paramValue=null;

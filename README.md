@@ -40,11 +40,22 @@ and merges them into your local trade log.
 
 ## Files
 
+- `public/cloud.js` (cloud sync), `supabase/setup.sql` (database script)
 - `public/review.js`, `reviewmedia.js`, `habits.js` (trade review page, auto charts, screenshots, habit report)
 - `public/index.html`, `app.js` (journal, sync, storage), `charts.js` (analytics + charts), `positions.js` (live open positions), `share.js` (monthly share card)
 - `public/auth.js` (Google sign-in screen), `demo.js` (sample data), `privacy.js` (blur amounts), `fx.js` (themes, display options, animations), `drawer.js` (trade details)
 - `public/tailwind.css` — prebuilt styles. After adding new Tailwind classes run `npm run build:css` and commit it.
-- `api/trades.js` (Bitunix history), `api/hyperliquid.js`, `api/positions.js` (live open positions), `api/klines.js` (price candles for the review chart), `api/config.js` + `api/me.js` (sign-in), `lib/` shared helpers.
+- `api/trades.js` (Bitunix history), `api/hyperliquid.js`, `api/positions.js` (live open positions), `api/klines.js` (price candles for the review chart), `api/ping.js` (daily keep-alive), `api/config.js` + `api/me.js` (sign-in), `lib/` shared helpers.
+
+## Cloud storage (needs Google sign-in)
+
+Your trades, reviews, settings and screenshots can live in your own free Supabase project, so they survive clearing the browser and show up on every device.
+
+1. In Supabase open **SQL Editor -> New query**, paste all of `supabase/setup.sql` and press **Run** (once).
+2. Redeploy and sign in. A **Set up cloud** badge appears in the header. Click it and press **Start**: Tape downloads a backup, uploads everything, and checks the counts. Nothing is deleted from your browser.
+3. After that the badge shows **Synced / Syncing / Offline**. Tape keeps working offline and syncs when you are back.
+
+Each person only ever sees their own rows (row level security). Screenshots go to a private bucket, one folder per user. `vercel.json` runs `/api/ping` once a day so the free Supabase project never pauses.
 
 ## Google sign-in (optional)
 

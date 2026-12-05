@@ -79,6 +79,7 @@ async function verifySession(){
     if(!r.ok) throw new Error('Server answered '+r.status);
     const j=await r.json(); AUTH.email=j.email; unlockGate(); addHeaderButtons(); replayEntrance();
     if(typeof pollPositions==='function') pollPositions();
+    if(typeof cloudInit==='function') cloudInit();
   }catch(e){ showGate('error',e.message); }
   finally{ AUTH.verifying=false; }
 }

@@ -23,7 +23,7 @@ function rvMakeDraft(t){
   d.entryAt=t?(t.ts?toLocalInput(new Date(t.ts)):`${t.date}T${t.time||'00:00'}`):toLocalInput(new Date());
   d.exitAt=t?(t.closeTs?toLocalInput(new Date(t.closeTs)):(t.exitAt||'')):'';
   d.emotions=Object.assign({pre:[],during:[],after:[]},d.emotions||{}); d.rules=d.rules||{}; d.mistakes=d.mistakes||[]; d.tags=d.tags||[]; d.intensity=d.intensity||3; d.energy=d.energy||3;
-  d.shots=d.shots&&d.shots.length?d.shots:(d.chart?[{id:'s0',src:d.chart,label:'Entry'}]:[]);
+  d.shots=d.shots&&d.shots.length?d.shots:(d.chart?[{id:'s0',src:d.chart,label:'Entry',v:1}]:[]);
   d.notes=d.notes||''; ['wentWell','wentWrong','lesson','redo','strategy'].forEach(k=>{ d[k]=d[k]||''; });
   ['stop','target','plannedEntry'].forEach(k=>{ if(d[k]==null) d[k]=''; }); if(d.exit==null) d.exit='';
   return d;
@@ -159,11 +159,12 @@ function rvRenderShots(){
   rvEl('rvShots').innerHTML=`<div class="rv-cardhead"><h3>Screenshots</h3><button class="rv-link" data-rv="addshot">+ Add</button></div>
     <p class="rv-note">Browser storage in use: <b>${rvStorageMB().toFixed(1)} MB</b> of about 5 MB. Images are shrunk automatically.</p>
     <div class="rv-drop" data-rv="addshot">Paste with <b>Ctrl+V</b>, drop images here, or click to choose</div>
-    ${d.shots.length?`<div class="rv-shots">${d.shots.map(s=>`<figure data-shot="${s.id}"><img src="${s.src}" alt="${escHtml(s.label)} screenshot" data-view="${s.id}"><figcaption><select data-shot-label="${s.id}">${['Before','Entry','Exit','Other'].map(l=>`<option ${s.label===l?'selected':''}>${l}</option>`).join('')}</select><button type="button" data-shot-edit="${s.id}" title="Draw on it">✎</button><button type="button" data-shot-del="${s.id}" title="Remove">×</button></figcaption></figure>`).join('')}</div>`:''}`;
+    ${d.shots.length?`<div class="rv-shots">${d.shots.map(s=>`<figure data-shot="${s.id}">${s.src?`<img src="${s.src}"`:`<img data-path="${escHtml(s.path||'')}"`} alt="${escHtml(s.label)} screenshot" data-view="${s.id}"><figcaption><select data-shot-label="${s.id}">${['Before','Entry','Exit','Other'].map(l=>`<option ${s.label===l?'selected':''}>${l}</option>`).join('')}</select><button type="button" data-shot-edit="${s.id}" title="Draw on it">✎</button><button type="button" data-shot-del="${s.id}" title="Remove">×</button></figcaption></figure>`).join('')}</div>`:''}`;
+  if(typeof cloudHydrate==='function') cloudHydrate(rvEl('rvShots'));
 }
 async function rvAddFiles(files){
   const ok=files.filter(f=>f&&f.type&&f.type.startsWith('image/')); if(!ok.length) return;
-  for(const f of ok){ if(RV.draft.shots.length>=8){ toast('Max 8 screenshots per trade','error'); break; } const src=await rvCompress(f); if(src) RV.draft.shots.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),src,label:RV.draft.shots.length?'Exit':'Entry'}); }
+  for(const f of ok){ if(RV.draft.shots.length>=8){ toast('Max 8 screenshots per trade','error'); break; } const src=await rvCompress(f); if(src) RV.draft.shots.push({id:'s'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),src,label:RV.draft.shots.length?'Exit':'Entry',v:Date.now()}); }
   rvRenderShots(); RV.dirty=true; rvRefreshProgress();
 }
 
@@ -218,8 +219,8 @@ function rvOnClick(e){
   const pr=T.closest('[data-prompt]'); if(pr){ const ta=rvEl('rvNotes').querySelector(`textarea[data-f="${pr.dataset.prompt}"]`); ta.value=(ta.value?ta.value.replace(/\s*$/,'\n'):'')+pr.dataset.p+' '; ta.focus(); d[pr.dataset.prompt]=ta.value; rvGrow(ta); return rvChanged(); }
   const mic=T.closest('[data-dict]'); if(mic) return rvDictate(rvEl('rvNotes').querySelector(`textarea[data-f="${mic.dataset.dict}"]`),mic);
   const del=T.closest('[data-shot-del]'); if(del){ d.shots=d.shots.filter(s=>s.id!==del.dataset.shotDel); rvRenderShots(); return rvChanged(); }
-  const ed=T.closest('[data-shot-edit]'); if(ed){ const s=d.shots.find(x=>x.id===ed.dataset.shotEdit); if(s) rvAnnotate(s.src,src=>{ s.src=src; rvRenderShots(); rvChanged(); }); return; }
-  const vw=T.closest('[data-view]'); if(vw){ const s=d.shots.find(x=>x.id===vw.dataset.view); if(s){ const lb=document.createElement('div'); lb.className='lightbox-in rv-lightbox'; lb.innerHTML=`<img src="${s.src}">`; lb.onclick=()=>lb.remove(); document.body.appendChild(lb); } return; }
+  const ed=T.closest('[data-shot-edit]'); if(ed){ const s=d.shots.find(x=>x.id===ed.dataset.shotEdit); if(s) shotDataUrl(s).then(full=>{ if(!full){ toast('Could not load this screenshot (are you offline?)','error'); return; } rvAnnotate(full,src=>{ s.src=src; s.v=Date.now(); s.dirty=true; rvRenderShots(); rvChanged(); }); }); return; }
+  const vw=T.closest('[data-view]'); if(vw){ const s=d.shots.find(x=>x.id===vw.dataset.view); if(s) shotSrc(s).then(u=>{ if(!u){ toast('Could not load this screenshot (are you offline?)','error'); return; } const lb=document.createElement('div'); lb.className='lightbox-in rv-lightbox'; lb.innerHTML=`<img src="${u}">`; lb.onclick=()=>lb.remove(); document.body.appendChild(lb); }); return; }
   const op=T.closest('[data-open]'); if(op) return openReview(op.dataset.open);
   const hi=T.closest('[data-hist]'); if(hi) return rvRestore(Number(hi.dataset.hist));
   const a=T.closest('[data-rv]'); if(!a) { if(!T.closest('#rvHist')) rvEl('rvHist').classList.add('hidden'); return; }
@@ -277,7 +278,7 @@ function rvSave(goNext){
     if(d.entryAt){ const ts=new Date(d.entryAt).getTime(); if(isFinite(ts)){ t.ts=ts; t.date=d.entryAt.slice(0,10); t.time=d.entryAt.slice(11,16); t.session=sessionFor(utcTimeStr(ts)); } }
     if(d.exitAt){ const te=new Date(d.exitAt).getTime(); if(isFinite(te)){ t.closeTs=te; t.exitAt=d.exitAt; } } else if(RV.isNew){ t.exitAt=null; }
     if(numsChanged&&rvSynced(t)) delete t.pnl_override; }
-  t.shots=d.shots; t.chart=d.shots[0]?d.shots[0].src:null; t.notes=d.notes||''; t.reviewed=true; t.reviewedAt=Date.now();
+  t.shots=d.shots; t.chart=d.shots[0]?(d.shots[0].src||null):null; t.notes=d.notes||''; t.reviewed=true; t.reviewedAt=Date.now();
   if(Object.keys(changes).length){ t.edits=[{t:Date.now(),prev:changes},...(t.edits||[])].slice(0,15); }
   try{ localStorage.removeItem('tape_rvdraft_'+(RV.id||'new')); }catch(e){}
   const savedId=t.id; RV.dirty=false; if(rvStorageMB()>4) toast('Browser storage is nearly full. Export a backup and remove old screenshots soon.','error'); save(); render();
@@ -293,7 +294,7 @@ function rvShowHistory(){
 }
 function rvRestore(i){ const t=trades.find(x=>x.id===RV.id), h=t&&t.edits&&t.edits[i]; if(!h) return; Object.entries(h.prev).forEach(([k,v])=>{ RV.draft[k]=v===null?(Array.isArray(RV.draft[k])?[]:''):v; }); rvEl('rvHist').classList.add('hidden'); RV.dirty=true; rvRenderAll(); rvScheduleDraft(); toast('Restored. Press Save to keep it.'); }
 function rvSavedTrade(){ if(RV.isNew){ toast('Save the trade first','error'); return null; } return Object.assign({},trades.find(x=>x.id===RV.id),rvNormalize(RV.draft)); }
-function rvPdf(){ const t=rvSavedTrade(); if(t) exportTradePdf(t); }
+async function rvPdf(){ const t=rvSavedTrade(); if(!t) return; const w=window.open('','_blank'); const shots=[]; for(const s of (t.shots||[])){ const src=await shotDataUrl(s).catch(()=>null); if(src) shots.push(Object.assign({},s,{src})); } exportTradePdf(Object.assign({},t,{shots}),w); }
 function rvShare(){ const t=rvSavedTrade(); if(t&&typeof openTradeShare==='function') openTradeShare(t,RV.res); }
 
 // ---------- review queue badge in the header ----------

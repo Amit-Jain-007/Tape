@@ -81,7 +81,7 @@ function closeHabits(){ const o=document.getElementById('hbOverlay'); if(o) o.re
 document.addEventListener('keydown',e=>{ if(e.key==='Escape') closeHabits(); });
 
 // ---------- export one review as a printable page (save as PDF from the print dialog) ----------
-function exportTradePdf(t,candlesSvg){
+function exportTradePdf(t,win){
   const p=pnl(t), R=hbR(t), rules=Object.entries(t.rules||{}), emo=t.emotions||{};
   const sec=(h,v)=>v?`<h3>${h}</h3><p>${escHtml(v).replace(/\n/g,'<br>')}</p>`:'';
   const html=`<!doctype html><html><head><meta charset="utf-8"><title>${escHtml(t.symbol)} review</title><style>
@@ -99,5 +99,5 @@ function exportTradePdf(t,candlesSvg){
     ${sec('What went well',t.wentWell)}${sec('What went wrong',t.wentWrong)}${sec('Lesson',t.lesson)}${sec('If I could redo it',t.redo)}${sec('Notes',t.notes)}
     ${(t.shots||[]).map(s=>`<img src="${s.src}">`).join('')}
     <script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`;
-  const w=window.open('','_blank'); if(!w){ toast('Allow pop-ups to export the PDF','error'); return; } w.document.write(html); w.document.close();
+  const w=win||window.open('','_blank'); if(!w){ toast('Allow pop-ups to export the PDF','error'); return; } w.document.write(html); w.document.close();
 }

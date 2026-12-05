@@ -16,6 +16,7 @@ function openDrawer(id){
   const lab='text-xs font-semibold uppercase tracking-wide text-muted-foreground';
   const cell=(l,v)=>`<div><p class="${lab}">${l}</p><p class="mt-0.5 text-sm font-semibold">${v}</p></div>`;
   const block=(l,v)=>v?`<div class="mt-4"><p class="${lab}">${l}</p><p class="mt-1 whitespace-pre-wrap text-sm">${escHtml(v)}</p></div>`:'';
+  const s0=(t.shots&&t.shots[0])||null;
   const d=document.createElement('div');
   d.id='tradeDrawer'; d.className='fixed inset-0 z-40 flex justify-end bg-black/50';
   d.innerHTML=`<div class="drawer-in h-full w-full max-w-md overflow-y-auto border-l bg-background p-6 shadow-lg">
@@ -34,7 +35,7 @@ function openDrawer(id){
       ${cell('Hold time',fmtDur(held))}${cell('Session',t.session||sessionFor(t.time))}
       ${cell('Strategy',escHtml(t.strategy)||'—')}${cell('Timeframe',escHtml(t.timeframe)||'—')}
     </div>
-    ${t.chart?`<img id="drawerImg" src="${t.chart}" class="mt-5 max-h-60 w-full cursor-zoom-in rounded-xl border bg-secondary/30 object-contain">`:''}
+    ${(t.chart||s0)?`<img id="drawerImg" ${t.chart?`src="${t.chart}"`:s0.src?`src="${s0.src}"`:`data-path="${escHtml(s0.path||'')}" alt="Loading screenshot…"`} class="mt-5 max-h-60 w-full cursor-zoom-in rounded-xl border bg-secondary/30 object-contain">`:''}
     ${block('What went well',t.wentWell)}${block('What went wrong',t.wentWrong)}${block('Notes',t.notes)}
     <div class="mt-6 flex gap-2">
       <button id="drawerEdit" class="inline-flex h-9 flex-1 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground">Edit</button>
@@ -46,6 +47,6 @@ function openDrawer(id){
   document.getElementById('drawerClose').onclick=closeDrawer;
   document.getElementById('drawerEdit').onclick=()=>{ closeDrawer(); openForm(id); };
   document.getElementById('drawerDel').onclick=()=>{ if(!confirm('Delete this trade?')) return; trades=trades.filter(x=>x.id!==id); save(); render(); closeDrawer(); };
-  const img=document.getElementById('drawerImg');
-  if(img) img.onclick=()=>{ const lb=document.createElement('div'); lb.className='lightbox-in fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-5'; lb.innerHTML=`<img src="${t.chart}" class="max-h-full max-w-full rounded-lg">`; lb.onclick=()=>lb.remove(); document.body.appendChild(lb); };
+  const img=document.getElementById('drawerImg'); if(img&&typeof cloudHydrate==='function') cloudHydrate(d);
+  if(img) img.onclick=()=>{ if(!img.getAttribute('src')) return; const lb=document.createElement('div'); lb.className='lightbox-in fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-5'; lb.innerHTML=`<img src="${img.currentSrc||img.src}" class="max-h-full max-w-full rounded-lg">`; lb.onclick=()=>lb.remove(); document.body.appendChild(lb); };
 }
