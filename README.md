@@ -40,12 +40,17 @@ and merges them into your local trade log.
 
 ## Files
 
+- `public/mobile.js` (phone navigation + menu), `manifest.webmanifest`, `sw.js`, `icons/` (install to home screen)
 - `public/cloud.js` (cloud sync), `supabase/setup.sql` (database script)
 - `public/review.js`, `reviewmedia.js`, `habits.js` (trade review page, auto charts, screenshots, habit report)
 - `public/index.html`, `app.js` (journal, sync, storage), `charts.js` (analytics + charts), `positions.js` (live open positions), `share.js` (monthly share card)
 - `public/auth.js` (Google sign-in screen), `demo.js` (sample data), `privacy.js` (blur amounts), `fx.js` (themes, display options, animations), `drawer.js` (trade details)
 - `public/tailwind.css` — prebuilt styles. After adding new Tailwind classes run `npm run build:css` and commit it.
 - `api/trades.js` (Bitunix history), `api/hyperliquid.js`, `api/positions.js` (live open positions), `api/klines.js` (price candles for the review chart), `api/ping.js` (daily keep-alive), `api/config.js` + `api/me.js` (sign-in), `lib/` shared helpers.
+
+## On your phone
+
+Open the site and use *Add to Home Screen* (iPhone: Share menu, Android: the browser menu) to install Tape like an app. On small screens Tape shows a bottom bar (Journal, Calendar, +, Review, More), trades as cards, and a full-screen review page.
 
 ## Cloud storage (needs Google sign-in)
 

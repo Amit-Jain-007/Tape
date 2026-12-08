@@ -6,7 +6,7 @@ const RV_MISTAKES_DEFAULT=['Chased entry','Moved stop','Oversized','Exited early
 const RV_PROMPTS={wentWell:['I followed my plan when…','The best decision was…','My read of the market was right because…'],wentWrong:['I broke my plan when…','I should have waited for…','The mistake that cost me most was…'],lesson:['Next time I will…','The one thing to remember:'],redo:['I would enter at…','I would size it…']};
 const RV_FIELDS=[['wentWell','What went well'],['wentWrong','What went wrong'],['lesson','Lesson in one line'],['redo','If I could redo it'],['notes','Notes']];
 const RV_LOCKED=['symbol','direction','entry','exit','qty','fees','entryAt','exitAt'];
-const RV_HIST=['symbol','direction','asset_class','timeframe','entry','exit','qty','fees','stop','target','plannedEntry','strategy','grade','tags','emotions','intensity','energy','rules','mistakes','noMistakes','execRating','wentWell','wentWrong','lesson','redo','notes'];
+const RV_HIST=['symbol','direction','asset_class','timeframe','entry','exit','qty','fees','stop','target','plannedEntry','strategy','grade','tags','emotions','rules','mistakes','noMistakes','execRating','wentWell','wentWrong','lesson','redo','notes'];
 let RV=null, _rvT=null;
 const rvEl=id=>document.getElementById(id);
 const rvGetList=(k,d)=>{ try{ const v=JSON.parse(localStorage.getItem(k)); if(Array.isArray(v)&&v.length) return v; }catch(e){} return d.slice(); };
@@ -22,7 +22,7 @@ function rvMakeDraft(t){
   const d=t?JSON.parse(JSON.stringify(t)):{symbol:'',direction:'long',asset_class:'crypto',timeframe:'intraday',entry:'',exit:'',qty:'',fees:0,broker:'Manual',notes:''};
   d.entryAt=t?(t.ts?toLocalInput(new Date(t.ts)):`${t.date}T${t.time||'00:00'}`):toLocalInput(new Date());
   d.exitAt=t?(t.closeTs?toLocalInput(new Date(t.closeTs)):(t.exitAt||'')):'';
-  d.emotions=Object.assign({pre:[],during:[],after:[]},d.emotions||{}); d.rules=d.rules||{}; d.mistakes=d.mistakes||[]; d.tags=d.tags||[]; d.intensity=d.intensity||3; d.energy=d.energy||3;
+  d.emotions=Object.assign({pre:[],during:[],after:[]},d.emotions||{}); d.rules=d.rules||{}; d.mistakes=d.mistakes||[]; d.tags=d.tags||[];
   d.shots=d.shots&&d.shots.length?d.shots:(d.chart?[{id:'s0',src:d.chart,label:'Entry',v:1}]:[]);
   d.notes=d.notes||''; ['wentWell','wentWrong','lesson','redo','strategy'].forEach(k=>{ d[k]=d[k]||''; });
   ['stop','target','plannedEntry'].forEach(k=>{ if(d[k]==null) d[k]=''; }); if(d.exit==null) d.exit='';
@@ -127,9 +127,11 @@ function rvSuggest(){
   const top=Object.entries(m).sort((a,b)=>b[1]-a[1])[0]; return top&&top[1]>=2?top[0]:null;
 }
 function rvRenderPsych(){
-  const d=RV.draft, row=(k,l)=>`<div class="rv-emorow"><span class="rv-lbl">${l}</span><div class="rv-chips">${RV_EMOTIONS.map(([v,t])=>rvChip('emo-'+k,v,d.emotions[k].includes(v),t)).join('')}</div></div>`;
-  rvEl('rvPsych').innerHTML=`<div class="rv-cardhead"><h3>Psychology</h3></div>${row('pre','Before entry')}${row('during','During the trade')}${row('after','After exit')}
-    <div class="rv-sliders"><label>Emotion intensity <b id="rvIntV">${d.intensity}</b>/5<input type="range" min="1" max="5" value="${d.intensity}" data-f="intensity"></label><label>Energy &amp; focus <b id="rvEnV">${d.energy}</b>/5<input type="range" min="1" max="5" value="${d.energy}" data-f="energy"></label></div>`;
+  const d=RV.draft, tab=RV.emoTab||'pre', tabs=[['pre','Before entry'],['during','During'],['after','After exit']];
+  const others=tabs.filter(([k])=>k!==tab&&d.emotions[k].length).map(([k,l])=>`${l}: ${d.emotions[k].map(v=>(RV_EMOTIONS.find(e=>e[0]===v)||[0,v])[1].replace(/^\S+\s/,'')).join(', ')}`);
+  rvEl('rvPsych').innerHTML=`<div class="rv-cardhead"><h3>Psychology</h3></div>
+    <div class="rv-tabs">${tabs.map(([k,l])=>`<button type="button" data-emotab="${k}" aria-pressed="${tab===k}">${l}${d.emotions[k].length?` <b>${d.emotions[k].length}</b>`:''}</button>`).join('')}</div>
+    <div class="rv-chips">${RV_EMOTIONS.map(([v,t])=>rvChip('emo-'+tab,v,d.emotions[tab].includes(v),t)).join('')}</div>${others.length?`<p class="rv-note rv-emosum">${escHtml(others.join(' · '))}</p>`:''}`;
 }
 function rvMistakeStat(m){ const l=trades.filter(t=>t.id!==(RV&&RV.id)&&(t.mistakes||[]).includes(m)&&pnl(t)!==null); return l.length?{n:l.length,total:l.reduce((s,t)=>s+pnl(t),0)}:null; }
 function rvRenderExec(){
@@ -203,6 +205,7 @@ function rvRefreshMatrix(){
 function rvToggle(arr,v){ const i=arr.indexOf(v); if(i>=0) arr.splice(i,1); else arr.push(v); }
 function rvOnClick(e){
   if(!RV) return; const d=RV.draft, T=e.target;
+  const et=T.closest('[data-emotab]'); if(et){ RV.emoTab=et.dataset.emotab; return rvRenderPsych(); }
   const chip=T.closest('[data-g]');
   if(chip){ const g=chip.dataset.g, v=chip.dataset.v;
     if(g==='setup') d.strategy=d.strategy===v?'':v; else if(g==='grade') d.grade=d.grade===v?'':v; else if(g==='tag') rvToggle(d.tags,v);
@@ -211,6 +214,7 @@ function rvOnClick(e){
     else if(g==='nomistake'){ d.noMistakes=!d.noMistakes; if(d.noMistakes) d.mistakes=[]; }
     if(g==='mistake'||g==='nomistake') rvRenderExec();
     else if(g==='setup'||g==='grade') rvRenderSetup();
+    else if(g.startsWith('emo-')) rvRenderPsych();
     else chip.setAttribute('aria-pressed',String(!(chip.getAttribute('aria-pressed')==='true')));
     return rvChanged(); }
   const st=T.closest('[data-star]'); if(st){ const n=Number(st.dataset.star); d.execRating=d.execRating===n?0:n; rvEl('rvExec').querySelectorAll('[data-star]').forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.star)<=d.execRating))); return rvChanged(); }
@@ -232,7 +236,6 @@ function rvOnClick(e){
 }
 function rvOnInput(e){
   if(!RV) return; const f=e.target.dataset.f; if(!f) return; RV.draft[f]=e.target.value;
-  if(f==='intensity') rvEl('rvIntV').textContent=e.target.value; if(f==='energy') rvEl('rvEnV').textContent=e.target.value;
   if(e.target.tagName==='TEXTAREA') rvGrow(e.target); if(f==='symbol') rvRenderHead(); rvChanged();
 }
 function rvOnChange(e){
@@ -263,7 +266,7 @@ function rvCopyLast(){
   const d=RV.draft; d.strategy=last.strategy||d.strategy; d.grade=last.grade||d.grade; d.tags=[...(last.tags||[])]; d.rules=Object.assign({},last.rules||{}); rvRenderSetup(); rvRenderExec(); rvChanged(); toast('Copied setup, grade, market tags and rules from your last review');
 }
 function rvNormalize(d){
-  const n=JSON.parse(JSON.stringify(d)); ['entry','exit','qty','fees','stop','target','plannedEntry'].forEach(k=>{ n[k]=rvNum(n[k]); }); n.fees=n.fees||0; n.intensity=Number(n.intensity)||3; n.energy=Number(n.energy)||3; n.symbol=String(n.symbol||'').trim().toUpperCase(); return n;
+  const n=JSON.parse(JSON.stringify(d)); ['entry','exit','qty','fees','stop','target','plannedEntry'].forEach(k=>{ n[k]=rvNum(n[k]); }); n.fees=n.fees||0; n.symbol=String(n.symbol||'').trim().toUpperCase(); return n;
 }
 function rvSave(goNext){
   if(!RV) return; const d=rvNormalize(RV.draft);
@@ -273,7 +276,7 @@ function rvSave(goNext){
   if(RV.isNew){ t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),broker:'Manual',chart:null}; trades.push(t); } else t=trades.find(x=>x.id===RV.id);
   if(!t){ toast('This trade no longer exists','error'); return; }
   const changes={}; if(prev) RV_HIST.forEach(k=>{ if(JSON.stringify(prev[k])!==JSON.stringify(d[k])&&!(prev[k]==null&&(d[k]===null||d[k]===''))) changes[k]=prev[k]===undefined?null:prev[k]; });
-  ['symbol','direction','asset_class','timeframe','stop','target','plannedEntry','strategy','grade','tags','emotions','intensity','energy','rules','mistakes','noMistakes','execRating','wentWell','wentWrong','lesson','redo'].forEach(k=>{ t[k]=d[k]; });
+  ['symbol','direction','asset_class','timeframe','stop','target','plannedEntry','strategy','grade','tags','emotions','rules','mistakes','noMistakes','execRating','wentWell','wentWrong','lesson','redo'].forEach(k=>{ t[k]=d[k]; });
   if(RV.isNew||!RV.locked){ const numsChanged=!RV.isNew&&rvNumsChanged(); t.entry=d.entry; t.exit=d.exit; t.qty=d.qty; t.fees=d.fees;
     if(d.entryAt){ const ts=new Date(d.entryAt).getTime(); if(isFinite(ts)){ t.ts=ts; t.date=d.entryAt.slice(0,10); t.time=d.entryAt.slice(11,16); t.session=sessionFor(utcTimeStr(ts)); } }
     if(d.exitAt){ const te=new Date(d.exitAt).getTime(); if(isFinite(te)){ t.closeTs=te; t.exitAt=d.exitAt; } } else if(RV.isNew){ t.exitAt=null; }
@@ -299,7 +302,7 @@ function rvShare(){ const t=rvSavedTrade(); if(t&&typeof openTradeShare==='funct
 
 // ---------- review queue badge in the header ----------
 function updateReviewBadge(){
-  const n=trades.filter(rvUnreviewed).length, seg=rvEl('themeSeg'); if(!seg) return;
+  const n=trades.filter(rvUnreviewed).length, seg=rvEl('themeSeg'); const bn=rvEl('bnBadge'); if(bn){ bn.textContent=n||''; bn.style.display=n?'':'none'; } if(!seg) return;
   let b=rvEl('reviewQueueBtn');
   if(!b){ b=document.createElement('button'); b.id='reviewQueueBtn'; b.className='rv-queue'; b.onclick=()=>{ const f=trades.filter(rvUnreviewed).sort((a,c)=>hbTs(a)-hbTs(c))[0]; if(f) openReview(f.id); }; seg.parentElement.insertBefore(b,seg.parentElement.firstChild); }
   b.style.display=n?'':'none'; b.innerHTML=`<i></i>${n} to review`;
