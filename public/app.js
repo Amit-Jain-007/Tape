@@ -146,14 +146,15 @@ function downloadBackup(){
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
 function restoreBackup(file){
+  if(file.size>80*1024*1024){ toast('That file is too large to be a Tape backup','error'); return; }
   const r=new FileReader();
   r.onload=()=>{
     let data; try{ data=JSON.parse(r.result); }catch(e){ toast('That file is not a valid backup','error'); return; }
     if(!data||!Array.isArray(data.trades)){ toast('That file is not a valid Tape backup','error'); return; }
     const byId=new Map(trades.map(t=>[t.id,t]));
     let added=0, filled=0;
-    data.trades.forEach(b=>{
-      if(!b||!b.id) return;
+    data.trades.slice(0,20000).forEach(raw=>{
+      const b=sanitizeTrade(raw,true); if(!b) return;
       const cur=byId.get(b.id);
       if(!cur){ trades.push(b); byId.set(b.id,b); added++; return; }
       // Already on this device: only fill in blanks, never overwrite what is here.
@@ -161,10 +162,10 @@ function restoreBackup(file){
       if((cur.notes===null||cur.notes===undefined) && b.notes!==null && b.notes!==undefined){ cur.notes=b.notes; filled++; }
     });
     Object.entries(data.accounts||{}).forEach(([name,list])=>{
-      if(!BROKER_CONFIG[name]||!BROKER_CONFIG[name].param||!Array.isArray(list)) return;
+      if(!Object.hasOwn(BROKER_CONFIG,name)||!BROKER_CONFIG[name].param||!Array.isArray(list)) return;
       const have=getAccounts(name);
       list.forEach(a=>{
-        if(a&&a.value&&!have.some(h=>h.value.toLowerCase()===String(a.value).toLowerCase())){
+        if(a&&typeof a.value==='string'&&/^0x[0-9a-fA-F]{40}$/.test(a.value)&&!have.some(h=>h.value.toLowerCase()===a.value.toLowerCase())){
           have.push({id:'a'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),value:a.value});
         }
       });
@@ -219,15 +220,15 @@ function renderReviewModal(visible){
     row.className='flex items-center justify-between gap-3 rounded-xl border bg-card p-3';
     row.innerHTML=`<div class="min-w-0">
       <div class="flex items-center gap-2">
-        <span class="truncate font-semibold">${t.symbol}</span>
-        <span class="inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${t.direction==='long'?'text-gain':'text-loss'}">${t.direction}</span>
+        <span class="truncate font-semibold">${escHtml(t.symbol)}</span>
+        <span class="inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${t.direction==='long'?'text-gain':'text-loss'}">${escHtml(t.direction)}</span>
       </div>
-      <p class="mt-0.5 text-xs text-muted-foreground">${fmtReviewDate(t)}${t.broker?` · ${t.broker.toLowerCase()}`:''}${p!=null?` · <span class="${p>=0?'text-gain':'text-loss'}">${fmtMoney(p)}</span>`:''}</p>
+      <p class="mt-0.5 text-xs text-muted-foreground">${fmtReviewDate(t)}${t.broker?` · ${escHtml(String(t.broker).toLowerCase())}`:''}${p!=null?` · <span class="${p>=0?'text-gain':'text-loss'}">${fmtMoney(p)}</span>`:''}</p>
     </div>
     <div class="flex shrink-0 items-center gap-1">
-      <button data-review="${t.id}" class="inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground">
+      <button data-review="${escHtml(t.id)}" class="inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-input bg-background px-3 text-xs font-medium shadow-sm transition-colors hover:bg-accent hover:text-accent-foreground">
         <svg class="icon h-3.5 w-3.5" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Review</button>
-      <button data-skip="${t.id}" aria-label="Skip this trade" class="inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors hover:bg-accent hover:text-accent-foreground">
+      <button data-skip="${escHtml(t.id)}" aria-label="Skip this trade" class="inline-flex h-8 items-center justify-center gap-2 whitespace-nowrap rounded-md px-3 text-xs font-medium transition-colors hover:bg-accent hover:text-accent-foreground">
         <svg class="icon h-4 w-4" viewBox="0 0 24 24"><path d="M18 6 7 17l-5-5"/><path d="m22 10-7.5 7.5L13 16"/></svg></button>
     </div>`;
     list.appendChild(row);
@@ -378,19 +379,19 @@ function render(){
     const p=pnl(t), open=p===null; const tr=document.createElement('tr'); tr.className='border-b last:border-0 cursor-pointer';
     if(!seenRows.has(t.id)){ seenRows.add(t.id); tr.classList.add('row-in'); tr.style.setProperty('--i',Math.min(ix,14)); }
     tr.innerHTML=`<td class="whitespace-nowrap p-2 align-middle text-muted-foreground">${new Date(t.date+'T00:00:00').toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})}</td>
-      <td class="p-2 align-middle font-semibold">${t.symbol}</td>
-      <td class="p-2 align-middle"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ${BROKER_COLOR[t.broker||'Manual']||'bg-broker-manual'}"></span><span class="text-xs text-muted-foreground whitespace-nowrap">${t.broker||'Manual'}</span></span></td>
-      <td class="p-2 align-middle"><span class="inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${t.direction==='long'?'text-gain':'text-loss'}">${t.direction}</span></td>
+      <td class="p-2 align-middle font-semibold">${escHtml(t.symbol)}</td>
+      <td class="p-2 align-middle"><span class="inline-flex items-center gap-1.5"><span class="h-2 w-2 rounded-full ${(Object.hasOwn(BROKER_COLOR,t.broker||'Manual')?BROKER_COLOR[t.broker||'Manual']:'bg-broker-manual')}"></span><span class="text-xs text-muted-foreground whitespace-nowrap">${escHtml(t.broker||'Manual')}</span></span></td>
+      <td class="p-2 align-middle"><span class="inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${t.direction==='long'?'text-gain':'text-loss'}">${escHtml(t.direction)}</span></td>
       <td class="p-2 align-middle"><span class="inline-flex items-center rounded-md border border-transparent px-2.5 py-0.5 text-xs font-semibold ${open?'bg-primary/90 text-primary-foreground':'bg-secondary text-secondary-foreground'}">${open?'Open':'Closed'}</span></td>
-      <td class="p-2 align-middle capitalize text-muted-foreground">${t.asset_class||'crypto'}</td>
-      <td class="max-w-40 truncate p-2 align-middle text-muted-foreground">${t.strategy||'—'}</td>
-      <td class="whitespace-nowrap p-2 align-middle text-muted-foreground">${t.session||sessionFor(t.time)}</td>
+      <td class="p-2 align-middle capitalize text-muted-foreground">${escHtml(t.asset_class||'crypto')}</td>
+      <td class="max-w-40 truncate p-2 align-middle text-muted-foreground">${escHtml(t.strategy||'—')}</td>
+      <td class="whitespace-nowrap p-2 align-middle text-muted-foreground">${escHtml(t.session||sessionFor(t.time))}</td>
       <td class="p-2 align-middle text-right text-muted-foreground">${fmtR(rMultiple(t))}</td>
       <td class="p-2 align-middle text-right font-semibold ${open?'text-muted-foreground':(p>=0?'text-gain':'text-loss')}">${open?'Open':fmtMoney(p)}</td>
       <td class="p-2 align-middle text-right"><div class="flex justify-end gap-1">
-        ${(t.chart||(t.shots&&t.shots.length))?`<button data-view-chart="${t.id}" class="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button>`:''}
-        <button data-edit="${t.id}" class="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"><svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
-        <button data-del="${t.id}" class="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"><svg class="icon text-destructive" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg></button>
+        ${(t.chart||(t.shots&&t.shots.length))?`<button data-view-chart="${escHtml(t.id)}" class="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg></button>`:''}
+        <button data-edit="${escHtml(t.id)}" class="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"><svg class="icon" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+        <button data-del="${escHtml(t.id)}" class="inline-flex h-9 w-9 items-center justify-center rounded-md hover:bg-accent"><svg class="icon text-destructive" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2L4 6"/></svg></button>
       </div></td>`;
     tr.addEventListener('click',e=>{ if(e.target.closest('button')) return; openDrawer(t.id); });
     body.appendChild(tr);
@@ -464,7 +465,7 @@ function renderCalDay(list,dateStr){
   document.getElementById('calDayTitle').textContent=dateStr?`Trades on ${dateStr}`:'Select a day';
   const body=document.getElementById('calDayBody'); body.innerHTML='';
   list.forEach(t=>{const p=pnl(t);const tr=document.createElement('tr');tr.className='border-b last:border-0';
-    tr.innerHTML=`<td class="p-2 align-middle">${t.symbol}</td><td class="p-2 align-middle"><span class="inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${t.direction==='long'?'text-gain':'text-loss'}">${t.direction}</span></td><td class="p-2 align-middle">${t.entry}</td><td class="p-2 align-middle">${t.exit==null?'—':t.exit}</td><td class="p-2 align-middle text-right font-semibold ${p==null?'text-muted-foreground':(p>=0?'text-gain':'text-loss')}">${p==null?'Open':fmtMoney(p)}</td>`;
+    tr.innerHTML=`<td class="p-2 align-middle">${escHtml(t.symbol)}</td><td class="p-2 align-middle"><span class="inline-flex items-center rounded-md border px-2.5 py-0.5 text-xs font-semibold ${t.direction==='long'?'text-gain':'text-loss'}">${escHtml(t.direction)}</span></td><td class="p-2 align-middle">${escHtml(t.entry)}</td><td class="p-2 align-middle">${escHtml(t.exit==null?'—':t.exit)}</td><td class="p-2 align-middle text-right font-semibold ${p==null?'text-muted-foreground':(p>=0?'text-gain':'text-loss')}">${p==null?'Open':fmtMoney(p)}</td>`;
     body.appendChild(tr);});
 }
 document.getElementById('calPrev').addEventListener('click',()=>{calDate.setMonth(calDate.getMonth()-1);calDir=-1;renderCalendar();});
@@ -502,7 +503,7 @@ function toast(message,type){
   const el=document.createElement('div');
   const isErr=type==='error';
   el.className='toast-in flex items-start gap-2.5 rounded-lg border bg-card p-3.5 text-sm shadow-lift transition-all duration-300';
-  el.innerHTML=`<svg class="icon mt-0.5 shrink-0" style="stroke:${isErr?'var(--loss)':'var(--gain)'}" viewBox="0 0 24 24">${isErr?'<circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/>':'<path d="M20 6 9 17l-5-5"/>'}</svg><span class="text-card-foreground">${message}</span>`;
+  el.innerHTML=`<svg class="icon mt-0.5 shrink-0" style="stroke:${isErr?'var(--loss)':'var(--gain)'}" viewBox="0 0 24 24">${isErr?'<circle cx="12" cy="12" r="10"/><path d="M12 8v5M12 16h.01"/>':'<path d="M20 6 9 17l-5-5"/>'}</svg><span class="text-card-foreground">${escHtml(message)}</span>`;
   el.style.position='relative'; el.style.overflow='hidden'; el.insertAdjacentHTML('beforeend','<span class="toast-bar"></span>');
   host.appendChild(el);
   setTimeout(()=>{
@@ -622,7 +623,7 @@ function renderConnections(){
             <svg class="icon text-muted-foreground" viewBox="0 0 24 24"><path d="M9 2v6M15 2v6M6 8h12l-1 5a5 5 0 0 1-10 0Z"/><path d="M12 17v5"/></svg>
             <span class="font-medium">${name}</span>
           </div>
-          <p class="mt-1 truncate text-xs text-muted-foreground">${meta?`Last synced ${meta.date} · ${meta.count} trade(s)${meta.balance!=null?` · ${fmtMoney(meta.balance)}`:''}`:'Not synced yet'}</p>
+          <p class="mt-1 truncate text-xs text-muted-foreground">${meta?`Last synced ${escHtml(meta.date)} · ${meta.count} trade(s)${meta.balance!=null?` · ${fmtMoney(meta.balance)}`:''}`:'Not synced yet'}</p>
         </div>
         <button data-sync-key="${name}" data-sync-name="${name}" data-endpoint="${cfg.endpoint}" class="sync-btn inline-flex items-center justify-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium shadow-sm hover:bg-accent">
           <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Sync now
@@ -641,12 +642,12 @@ function renderConnections(){
       const meta=connMeta[`${name}:${acc.id}`];
       return `<div class="flex flex-wrap items-center justify-between gap-3 border-t pt-3 first:border-t-0 first:pt-0">
         <div class="min-w-0">
-          <p class="truncate text-sm font-medium">${shortLabel(acc.value)}</p>
-          <p class="mt-0.5 truncate text-xs text-muted-foreground">${meta?`Last synced ${meta.date} · ${meta.count} trade(s)${meta.balance!=null?` · ${fmtMoney(meta.balance)}`:''}`:'Not synced yet'}</p>
+          <p class="truncate text-sm font-medium">${escHtml(shortLabel(acc.value))}</p>
+          <p class="mt-0.5 truncate text-xs text-muted-foreground">${meta?`Last synced ${escHtml(meta.date)} · ${meta.count} trade(s)${meta.balance!=null?` · ${fmtMoney(meta.balance)}`:''}`:'Not synced yet'}</p>
         </div>
         <div class="flex items-center gap-2">
-          <button data-remove-account="${acc.id}" aria-label="Remove account" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><svg class="icon h-3.5 w-3.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-          <button data-sync-key="${name}:${acc.id}" data-sync-name="${name}" data-endpoint="${cfg.endpoint}" data-account="${acc.id}" class="sync-btn inline-flex items-center justify-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium shadow-sm hover:bg-accent">
+          <button data-remove-account="${escHtml(acc.id)}" aria-label="Remove account" class="rounded-md p-1.5 text-muted-foreground hover:bg-accent hover:text-foreground"><svg class="icon h-3.5 w-3.5" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          <button data-sync-key="${name}:${escHtml(acc.id)}" data-sync-name="${name}" data-endpoint="${cfg.endpoint}" data-account="${escHtml(acc.id)}" class="sync-btn inline-flex items-center justify-center gap-2 rounded-md border border-input bg-background px-3 py-2 text-sm font-medium shadow-sm hover:bg-accent">
             <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>Sync now
           </button>
         </div>
@@ -726,6 +727,7 @@ function renderConnections(){
   wrap.appendChild(safety);
 }
 
+{ const eb=document.getElementById('emptyLogBtn'); if(eb) eb.addEventListener('click',()=>document.getElementById('logTradeBtn').click()); }
 render();
 checkNewTradesReview();
 startAutoSync();

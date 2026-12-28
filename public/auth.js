@@ -85,12 +85,12 @@ async function verifySession(){
 }
 function loadSupabase(){
   return new Promise((res,rej)=>{ if(window.supabase) return res();
-    const s=document.createElement('script'); s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js'; s.onload=res; s.onerror=()=>rej(new Error('Could not load the sign-in library')); document.head.appendChild(s); });
+    const s=document.createElement('script'); s.src='/vendor/supabase.js'; s.onload=res; s.onerror=()=>rej(new Error('Could not load the sign-in library')); document.head.appendChild(s); });
 }
 (async function initAuth(){
   if(DEMO){ unlockGate(); addHeaderButtons(); return; }
-  let cfg={auth:false};
-  try{ const r=await fetch('/api/config',{cache:'no-store'}); if(r.ok) cfg=await r.json(); }catch(e){}
+  let cfg;
+  try{ const r=await fetch('/api/config',{cache:'no-store'}); if(!r.ok){ showGate('error','Sign-in is not set up on the server yet, so the site stays locked.'); return; } cfg=await r.json(); }catch(e){ showGate('error','Could not reach the server. Check your connection and try again.'); return; }
   try{ localStorage.setItem('tape_auth_on',cfg.auth?'1':'0'); }catch(e){}
   if(!cfg.auth){ unlockGate(); return; }
   AUTH.enabled=true; showGate('checking');

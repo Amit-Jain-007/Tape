@@ -7,7 +7,8 @@
 // can use your deployment to read your trades or balance.
 
 const crypto = require('crypto');
-const requireAccess = require('../lib/auth');
+const requireAccess = require('../lib/access');
+const { safeMsg } = require('../lib/ratelimit');
 
 const API_KEY = process.env.BITUNIX_API_KEY;
 const API_SECRET = process.env.BITUNIX_API_SECRET;
@@ -162,6 +163,7 @@ module.exports = async (req, res) => {
 
     res.status(200).json({ trades: [...byId.values()], balance, openOk });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Sync failed' });
+    console.error('trades sync failed:', err && err.message);
+    res.status(500).json({ error: safeMsg(err, 'Sync failed') });
   }
 };

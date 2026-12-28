@@ -6,7 +6,7 @@
 <title>My Journal — Tape</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script>try{var d=document.documentElement,m=localStorage.getItem('tape_theme')||'auto',a=localStorage.getItem('tape_accent');d.dataset.theme=(m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches))?'dark':'light';if(a&&a!=='teal')d.dataset.accent=a;var p=JSON.parse(localStorage.getItem('tape_display')||'{}');d.dataset.layout=p.layout||'wide';d.dataset.cards=p.cards||'soft';d.dataset.rail=p.rail||'expanded';if(localStorage.getItem('tape_auth_on')==='1'&&sessionStorage.getItem('tape_demo')!=='1')d.classList.add('locked');if(localStorage.getItem('tape_privacy')==='1')d.classList.add('privacy');}catch(e){}</script>
+<script src="theme-init.js"></script>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f1115">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -102,7 +102,7 @@
       </table>
       <div class="hidden py-12 text-center text-muted-foreground" id="emptyMsg">
         <p>No trades yet.</p>
-        <button onclick="document.getElementById('logTradeBtn').click()" class="mt-3 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90">
+        <button id="emptyLogBtn" class="mt-3 inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground shadow hover:bg-primary/90">
           <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Log your first trade</button>
       </div>
     </div>
@@ -239,6 +239,7 @@
   </div>
 </div>
 
+<script src="sanitize.js"></script>
 <script src="charts.js"></script>
 <script src="drawer.js"></script>
 <script src="fx.js"></script>

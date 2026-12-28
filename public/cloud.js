@@ -119,7 +119,7 @@ function clApplyRow(row){
     if(!local) CL.known.delete(row.id); return 0;
   }
   if(!local&&CL.known.has(row.id)) return 0;                         // deleted on this device, the delete is waiting to upload: don't bring it back
-  const rd=Object.assign({},row.data||{}); CL.known.add(row.id);
+  const rd=sanitizeTrade(Object.assign({},row.data||{},{id:row.id})); if(!rd){ return 0; } CL.known.add(row.id);
   if(!local){ rd._u=row.updated_at; rd._c=clTradeHash(rd); rd._s=rd._c; trades.push(rd); return 1; }
   if(row.updated_at>(local._u||0)){
     const lost=local._s!==local._c; rd._u=row.updated_at; rd._c=clTradeHash(rd); rd._s=rd._c;
@@ -199,7 +199,7 @@ function clMigrationUI(){
 }
 async function openCloudPanel(){
   if(!CL.on) return;
-  if(CL.status==='setup'||!CL.state.migrated){ if(CL.status==='setup'){ clModal(`<h3 class="font-display">Cloud tables not found</h3><p class="cl-p">Open Supabase, go to <b>SQL Editor</b>, paste the contents of <code>supabase/setup.sql</code> from the project and press <b>Run</b>. Then reload Tape.</p><div class="cl-actions"><button data-a="x" onclick="document.getElementById('clModal').remove()">Close</button></div>`); return; } await clRunSetup(); return; }
+  if(CL.status==='setup'||!CL.state.migrated){ if(CL.status==='setup'){ clModal(`<h3 class="font-display">Cloud tables not found</h3><p class="cl-p">Open Supabase, go to <b>SQL Editor</b>, paste the contents of <code>supabase/setup.sql</code> from the project and press <b>Run</b>. Then reload Tape.</p><div class="cl-actions"><button data-a="x">Close</button></div>`).addEventListener('click',e=>{ if(e.target.closest('[data-a]')) document.getElementById('clModal').remove(); }); return; } await clRunSetup(); return; }
   let cnt='…'; try{ cnt=await clCloudCount(); }catch(e){}
   const o=clModal(`<h3 class="font-display">Cloud sync</h3>
     <div class="cl-grid"><div><i>Status</i><b>${{synced:'Synced ✓',syncing:'Syncing…',offline:'Offline',setup:'Not set up',off:'Off'}[CL.status]}</b></div><div><i>Last sync</i><b>${CL.lastSync?new Date(CL.lastSync).toLocaleTimeString():'—'}</b></div><div><i>On this device</i><b>${trades.length} trades</b></div><div><i>In the cloud</i><b>${cnt} trades</b></div><div><i>Waiting to upload</i><b>${clPending()}</b></div><div><i>Browser storage</i><b>${typeof rvStorageMB==='function'?rvStorageMB().toFixed(1):'?'} MB</b></div></div>

@@ -5,7 +5,8 @@
 // Access to THIS function is still protected by your access key, so nobody
 // else can use your deployment to read data.
 
-const requireAccess = require('../lib/auth');
+const requireAccess = require('../lib/access');
+const { safeMsg } = require('../lib/ratelimit');
 const { groupFills } = require('../lib/hl-group');
 
 const WALLET = process.env.HYPERLIQUID_WALLET;
@@ -161,6 +162,7 @@ module.exports = async (req, res) => {
 
     res.status(200).json({ trades: [...closed, ...open], balance, openOk });
   } catch (err) {
-    res.status(500).json({ error: err instanceof Error ? err.message : 'Sync failed' });
+    console.error('hyperliquid sync failed:', err && err.message);
+    res.status(500).json({ error: safeMsg(err, 'Sync failed') });
   }
 };

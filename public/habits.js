@@ -70,7 +70,7 @@ function openHabits(){
       <section class="rv-card"><h3>Setup grade</h3>${hbBars(grades,k=>'Grade '+escHtml(k))}</section>
       <section class="rv-card"><h3>Setups</h3>${hbBars(setups.slice(-8),escHtml)}</section>
       <section class="rv-card"><h3>Rule adherence</h3>${rules.length?rules.map(r=>`<div class="hb-row"><span class="hb-k">${escHtml(r.k)}<small>${r.n} answered</small></span><span class="hb-bar"><i class="${r.pct>=70?'pos':'neg'}" style="width:${Math.max(3,r.pct).toFixed(0)}%"></i></span><b class="hb-v">${r.pct.toFixed(0)}%</b></div>`).join(''):'<p class="hb-empty">Answer the rules checklist in your reviews to see this.</p>'}</section>
-      <section class="rv-card hb-wide"><h3>This week's lessons</h3>${lessons.length?lessons.map(t=>`<p class="hb-lesson"><b>${escHtml(t.symbol)} ${t.direction}</b> <span class="${pnl(t)>=0?'text-gain':'text-loss'}">${fmtMoney(pnl(t))}</span><br>${escHtml(t.lesson)}</p>`).join(''):'<p class="hb-empty">No lessons written in the last 7 days.</p>'}
+      <section class="rv-card hb-wide"><h3>This week's lessons</h3>${lessons.length?lessons.map(t=>`<p class="hb-lesson"><b>${escHtml(t.symbol)} ${escHtml(t.direction)}</b> <span class="${pnl(t)>=0?'text-gain':'text-loss'}">${fmtMoney(pnl(t))}</span><br>${escHtml(t.lesson)}</p>`).join(''):'<p class="hb-empty">No lessons written in the last 7 days.</p>'}
         <h3 style="margin-top:16px">Goals for next week</h3><textarea id="hbGoals" class="rv-input rv-ta" rows="3" placeholder="e.g. Max 3 trades a day. No trades after two losses.">${escHtml(goals)}</textarea></section>
     </div></div>`;
   document.body.appendChild(o);
@@ -88,9 +88,9 @@ function exportTradePdf(t,win){
     body{font:14px/1.5 -apple-system,Segoe UI,Roboto,sans-serif;color:#111;margin:32px auto;max-width:760px}h1{margin:0}h3{margin:18px 0 4px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:#666}
     .pnl{font-size:34px;font-weight:800;color:${p>=0?'#0a8f5b':'#d2354a'}}.g{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}.g div{border:1px solid #ddd;border-radius:8px;padding:8px}.g small{display:block;color:#777;font-size:11px;text-transform:uppercase}
     img{max-width:100%;border:1px solid #ddd;border-radius:8px;margin:6px 0}.chip{display:inline-block;border:1px solid #ccc;border-radius:99px;padding:2px 9px;margin:2px;font-size:12px}</style></head><body>
-    <h1>${escHtml(t.symbol)} · ${t.direction}</h1><div style="color:#777">${escHtml(t.broker||'Manual')} · ${escHtml(t.date||'')} ${escHtml(t.time||'')}</div>
+    <h1>${escHtml(t.symbol)} · ${escHtml(t.direction)}</h1><div style="color:#777">${escHtml(t.broker||'Manual')} · ${escHtml(t.date||'')} ${escHtml(t.time||'')}</div>
     <div class="pnl">${p==null?'Open':fmtMoney(p)}${R!=null?` <span style="font-size:16px">(${R>=0?'+':''}${R.toFixed(2)}R)</span>`:''}</div>
-    <div class="g"><div><small>Entry</small>${t.entry}</div><div><small>Exit</small>${t.exit==null?'—':t.exit}</div><div><small>Quantity</small>${t.qty}</div><div><small>Fees</small>${t.fees||0}</div></div>
+    <div class="g"><div><small>Entry</small>${escHtml(t.entry)}</div><div><small>Exit</small>${t.exit==null?'—':escHtml(t.exit)}</div><div><small>Quantity</small>${escHtml(t.qty)}</div><div><small>Fees</small>${escHtml(t.fees||0)}</div></div>
     ${t.strategy?`<h3>Setup</h3><span class="chip">${escHtml(t.strategy)}</span>${t.grade?`<span class="chip">Grade ${escHtml(t.grade)}</span>`:''}${(t.tags||[]).map(x=>`<span class="chip">${escHtml(x)}</span>`).join('')}`:''}
     ${(emo.pre||[]).length||(emo.during||[]).length||(emo.after||[]).length?`<h3>Mindset</h3>${['pre','during','after'].map(k=>(emo[k]||[]).length?`<div><b>${k}:</b> ${(emo[k]).map(x=>`<span class="chip">${escHtml(x)}</span>`).join('')}</div>`:'').join('')}`:''}
     ${t.execRating?`<h3>Execution</h3><div>${'★'.repeat(t.execRating)}${'☆'.repeat(5-t.execRating)}</div>`:''}
@@ -98,6 +98,6 @@ function exportTradePdf(t,win){
     ${(t.mistakes||[]).length?`<h3>Mistakes</h3>${t.mistakes.map(x=>`<span class="chip">${escHtml(x)}</span>`).join('')}`:''}
     ${sec('What went well',t.wentWell)}${sec('What went wrong',t.wentWrong)}${sec('Lesson',t.lesson)}${sec('If I could redo it',t.redo)}${sec('Notes',t.notes)}
     ${(t.shots||[]).map(s=>`<img src="${s.src}">`).join('')}
-    <script>window.onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`;
-  const w=win||window.open('','_blank'); if(!w){ toast('Allow pop-ups to export the PDF','error'); return; } w.document.write(html); w.document.close();
+    </body></html>`;
+  const w=win||window.open('','_blank'); if(!w){ toast('Allow pop-ups to export the PDF','error'); return; } w.document.write(html); w.document.close(); setTimeout(()=>{ try{ w.focus(); w.print(); }catch(e){} },500);
 }

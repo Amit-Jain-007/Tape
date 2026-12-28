@@ -22,17 +22,17 @@ function openDrawer(id){
   d.innerHTML=`<div class="drawer-in h-full w-full max-w-md overflow-y-auto border-l bg-background p-6 shadow-lg">
     <div class="flex items-start justify-between gap-3">
       <div><h2 class="font-display text-2xl font-bold">${escHtml(t.symbol)}</h2>
-        <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span class="rounded-md border px-2 py-0.5 text-xs font-semibold ${t.direction==='long'?'text-gain':'text-loss'}">${t.direction}</span>${escHtml(t.broker||'Manual')} · ${t.date} ${t.time||''}</p></div>
+        <p class="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><span class="rounded-md border px-2 py-0.5 text-xs font-semibold ${t.direction==='long'?'text-gain':'text-loss'}">${escHtml(t.direction)}</span>${escHtml(t.broker||'Manual')} · ${escHtml(t.date)} ${escHtml(t.time||'')}</p></div>
       <button id="drawerClose" aria-label="Close" class="rounded-md p-1 text-xl leading-none text-muted-foreground hover:text-foreground">×</button>
     </div>
     <div class="mt-5 rounded-2xl border bg-card p-4"><p class="${lab}">${open?'Open trade':'Net P&amp;L'}</p>
       <p class="mt-1 font-display text-3xl font-bold ${open?'':(p>=0?'text-gain':'text-loss')}">${open?'—':fmtMoney(p)}</p>
       ${R!==null?`<p class="mt-1 text-sm font-semibold ${R>=0?'text-gain':'text-loss'}">${fmtR(R)}</p>`:''}</div>
     <div class="mt-5 grid grid-cols-2 gap-4">
-      ${cell('Entry',t.entry)}${cell('Exit',open?'—':t.exit)}${cell('Quantity',t.qty)}${cell('Fees',fmtMoney(-(t.fees||0)))}
-      ${cell('Stop loss',t.stop!=null?t.stop:'—')}${cell('Target',t.target!=null?t.target:'—')}
+      ${cell('Entry',escHtml(t.entry))}${cell('Exit',open?'—':escHtml(t.exit))}${cell('Quantity',escHtml(t.qty))}${cell('Fees',fmtMoney(-(t.fees||0)))}
+      ${cell('Stop loss',t.stop!=null?escHtml(t.stop):'—')}${cell('Target',t.target!=null?escHtml(t.target):'—')}
       ${cell('Risk',risk!==null?fmtMoney(risk):'—')}${cell('Planned R:R',rr!==null?'1 : '+rr.toFixed(2):'—')}
-      ${cell('Hold time',fmtDur(held))}${cell('Session',t.session||sessionFor(t.time))}
+      ${cell('Hold time',fmtDur(held))}${cell('Session',escHtml(t.session||sessionFor(t.time)))}
       ${cell('Strategy',escHtml(t.strategy)||'—')}${cell('Timeframe',escHtml(t.timeframe)||'—')}
     </div>
     ${(t.chart||s0)?`<img id="drawerImg" ${t.chart?`src="${t.chart}"`:s0.src?`src="${s0.src}"`:`data-path="${escHtml(s0.path||'')}" alt="Loading screenshot…"`} class="mt-5 max-h-60 w-full cursor-zoom-in rounded-xl border bg-secondary/30 object-contain">`:''}

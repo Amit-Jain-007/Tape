@@ -7,7 +7,8 @@
 // Bitunix uses the BITUNIX_API_KEY / BITUNIX_API_SECRET environment variables.
 // Hyperliquid only needs public wallet addresses, passed in the query string.
 
-const requireAccess = require('../lib/auth');
+const requireAccess = require('../lib/access');
+const { safeMsg } = require('../lib/ratelimit');
 const { bitunixGet, configured } = require('../lib/bitunix');
 
 const num = (v) => (v === null || v === undefined || v === '' ? 0 : Number(v));
@@ -155,11 +156,11 @@ module.exports = async (req, res) => {
   const jobs = [];
 
   if (configured()) {
-    jobs.push(bitunixPositions().then((p) => positions.push(...p)).catch((e) => { errors.Bitunix = e.message; }));
+    jobs.push(bitunixPositions().then((p) => positions.push(...p)).catch((e) => { errors.Bitunix = safeMsg(e); }));
   }
   if (wallets.length) {
     const mids = hlInfo({ type: 'allMids' }).catch(() => ({}));
-    jobs.push(hyperliquidPositions([...new Set(wallets.map((w) => w.toLowerCase()))], mids).then((p) => positions.push(...p)).catch((e) => { errors.Hyperliquid = e.message; }));
+    jobs.push(hyperliquidPositions([...new Set(wallets.map((w) => w.toLowerCase()))], mids).then((p) => positions.push(...p)).catch((e) => { errors.Hyperliquid = safeMsg(e); }));
   }
   await Promise.all(jobs);
 

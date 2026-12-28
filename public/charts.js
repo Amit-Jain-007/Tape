@@ -27,7 +27,7 @@ function wireTooltips(container){
   });
 }
 function tipRow(label,value,color){
-  return `<div class="font-semibold text-card-foreground">${label}</div><div class="mt-0.5" style="color:${color||'var(--card-foreground)'}">${value}</div>`;
+  return `<div class="font-semibold text-card-foreground">${escHtml(label)}</div><div class="mt-0.5" style="color:${color||'var(--card-foreground)'}">${value}</div>`;
 }
 function fmtAxis(v){ if(v===0) return '0'; const a=Math.abs(v), sg=v<0?'-':''; return sg+'$'+(a>=1e6?(a/1e6).toFixed(1).replace(/\.0$/,'')+'M':a>=1e3?(a/1e3).toFixed(1).replace(/\.0$/,'')+'k':String(Math.round(a*100)/100)); }
 function fmtMonth(k){ const d=new Date(k+'-01T00:00:00'); return isNaN(d)?k:d.toLocaleDateString('en-US',{month:'short',year:'2-digit'}).replace(/ (\d\d)$/,' \u2019$1'); }
@@ -133,7 +133,7 @@ function svgPie(slices,{money=false}={}){
     const tip=tipRow(s.name,`${valueLabel} (${(s.v/total*100).toFixed(0)}%)`,s.color);
     return `<path data-tip="${tip.replace(/"/g,'&quot;')}" style="cursor:pointer;transition:opacity .15s" d="M${cx},${cy} L${x0.toFixed(1)},${y0.toFixed(1)} A${r},${r} 0 ${large} 1 ${x1.toFixed(1)},${y1.toFixed(1)} Z" fill="${s.color}" fill-opacity="${s.opacity??1}"/>`;
   }).join('');
-  const legend=slices.map(s=>`<span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span class="h-2.5 w-2.5 rounded-full" style="background:${s.color};opacity:${s.opacity??1}"></span>${s.name}${money?` — ${fmtMoney(s.v)}`:''}</span>`).join('');
+  const legend=slices.map(s=>`<span class="inline-flex items-center gap-1.5 text-xs text-muted-foreground"><span class="h-2.5 w-2.5 rounded-full" style="background:${s.color};opacity:${s.opacity??1}"></span>${escHtml(s.name)}${money?` — ${fmtMoney(s.v)}`:''}</span>`).join('');
   return `<div class="flex h-full flex-col items-center justify-center gap-3"><svg viewBox="0 0 ${size} ${size}" class="pie-svg h-44 w-44"><circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--secondary)"/>${paths}<circle cx="${cx}" cy="${cy}" r="${r*0.55}" fill="var(--card)"/></svg><div class="flex flex-wrap items-center justify-center gap-4">${legend}</div></div>`;
 }
 function chartPanel(title,subtitle,inner,extraClass=''){

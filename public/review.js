@@ -96,9 +96,9 @@ function rvRenderHead(){
 function rvRefreshSummary(){
   const d=RV.draft, m=rvMetrics(), tone=m.pnl==null?'':m.pnl>=0?'text-gain':'text-loss';
   const chips=[['R',m.R!=null?`${m.R>=0?'+':''}${m.R.toFixed(2)}R`:null],['Held',m.dur?fmtDur(m.dur):null],['Session',m.session],['Risk',m.risk!=null?fmtMoney(m.risk):null],['Risk % of balance',m.riskPct!=null?m.riskPct.toFixed(2)+'%':null],['Planned R:R',m.rr!=null?'1 : '+m.rr.toFixed(2):null],['Slippage',m.slip!=null?fmtMoney(-m.slip):null]].filter(c=>c[1]);
-  rvEl('rvSummary').innerHTML=`<div class="rv-sum-top"><div><div class="rv-sym">${escHtml(d.symbol||'New trade')}</div><div class="rv-badges"><span class="rv-badge ${d.direction==='long'?'long':'short'}">${d.direction}</span><span class="rv-badge">${escHtml(d.broker||'Manual')}</span>${m.pnl==null?'<span class="rv-badge">Open</span>':''}</div></div>
+  rvEl('rvSummary').innerHTML=`<div class="rv-sum-top"><div><div class="rv-sym">${escHtml(d.symbol||'New trade')}</div><div class="rv-badges"><span class="rv-badge ${d.direction==='long'?'long':'short'}">${escHtml(d.direction)}</span><span class="rv-badge">${escHtml(d.broker||'Manual')}</span>${m.pnl==null?'<span class="rv-badge">Open</span>':''}</div></div>
     <div class="rv-pnlwrap"><div class="rv-pnl rv-money font-display ${tone}">${m.pnl==null?'—':(m.pnl>0?'+':'')+fmtMoney(m.pnl)}</div><small>${m.src==='exchange'?'Net P&amp;L from your exchange':m.src==='calc'?'Calculated from your numbers':''}</small></div></div>
-    <div class="rv-metrics">${chips.map(([l,v])=>`<span><i>${l}</i><b class="${l==='R'?tone:''}">${v}</b></span>`).join('')}</div>`;
+    <div class="rv-metrics">${chips.map(([l,v])=>`<span><i>${l}</i><b class="${l==='R'?tone:''}">${escHtml(v)}</b></span>`).join('')}</div>`;
 }
 function rvInput(f,label,opts){
   opts=opts||{}; const locked=RV.locked&&RV_LOCKED.includes(f), v=RV.draft[f]==null?'':RV.draft[f];

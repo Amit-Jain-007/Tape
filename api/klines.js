@@ -2,7 +2,8 @@
 //   GET /api/klines?broker=Bitunix|Hyperliquid&symbol=BTCUSDT&from=<ms>&to=<ms>
 // Both exchanges' candle endpoints are public (no keys needed).
 
-const requireAccess = require('../lib/auth');
+const requireAccess = require('../lib/access');
+const { safeMsg } = require('../lib/ratelimit');
 
 // interval name -> milliseconds
 const STEPS = [['1m', 60e3], ['5m', 300e3], ['15m', 900e3], ['30m', 1800e3], ['1h', 3600e3], ['4h', 14400e3], ['1d', 86400e3]];
@@ -55,6 +56,7 @@ module.exports = async (req, res) => {
     candles = candles.filter((c) => Number.isFinite(c.t) && Number.isFinite(c.h)).sort((a, b) => a.t - b.t);
     res.status(200).json({ interval, intervalMs: ms, candles });
   } catch (e) {
-    res.status(502).json({ error: e.message });
+    console.error('klines failed:', e && e.message);
+    res.status(502).json({ error: safeMsg(e, 'Could not load price data') });
   }
 };

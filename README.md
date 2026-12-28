@@ -74,6 +74,9 @@ Every `/api` call then requires a valid sign-in from an allowed email.
 
 ## Security notes
 
+See `SECURITY.md` for what protects the app and a one-time checklist (run `supabase/security.sql`, switch off sign-ups, make the repo private, set `CRON_SECRET`).
+
+
 - Give the Bitunix API key **read-only** permissions. This app never places trades.
 - Never commit a real `.env` file. `.gitignore` already excludes it.
 - Trades, notes and screenshots are stored in your browser (localStorage). Use the backup export regularly.
