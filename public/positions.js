@@ -237,6 +237,7 @@ function applyPositions(j){
   savePosMeta();
 }
 async function pollPositions(){
+  if(document.documentElement.classList.contains('locked')) return;   // not signed in yet: nothing to ask the server
   if(posBusy||(document.hidden&&!(alertsOn()&&POS.list.length))) return; posBusy=true;
   try{
     posAbort=new AbortController();
